@@ -1,0 +1,13 @@
+#!/usr/bin/env xdg-open
+
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=OUnboundX
+Comment=Offline Unbound DNS resolver configuration hardening auditor
+Exec=OUnboundX
+Icon=/usr/share/icons/Owl.png
+Terminal=true
+Categories=ONet;
+Keywords=OUnboundX;owlsec;security;dns;unbound;resolver;dnssec;
+StartupNotify=true
