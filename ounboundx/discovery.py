@@ -1,6 +1,7 @@
 
 
 from __future__ import annotations
+from .presence import path_exists, path_is_dir, path_is_file
 from .deps import List, Optional, Path, Set, os
 from .config import CONFIG
 from .parser import Doc
@@ -17,10 +18,10 @@ def _safe_is(p, kind: str) -> bool:
     """Path.is_file()/is_dir()/exists() that treat unreadable paths as absent instead of raising."""
     try:
         if kind == "f":
-            return p.is_file()
+            return path_is_file(p)
         if kind == "d":
-            return p.is_dir()
-        return p.exists()
+            return path_is_dir(p)
+        return path_exists(p)
     except OSError:
         return False
 

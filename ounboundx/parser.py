@@ -1,6 +1,7 @@
 
 
 from __future__ import annotations
+from .presence import path_entries, path_exists, path_is_dir, path_is_file
 from .deps import Any, Dict, List, Optional, Path, Set, Tuple, glob, re
 from .config import CONFIG
 from .helpers import is_secret_key, mask_secret, to_int, unquote, yesno
@@ -178,13 +179,13 @@ class Doc:
         real = self.ctx.real(pat, base)
         if any(ch in str(real) for ch in "*?["):
             parent = Path(str(real).split("*")[0]).parent
-            if parent.is_dir() and parent not in self.include_dirs:
+            if path_is_dir(parent) and parent not in self.include_dirs:
                 self.include_dirs.append(parent)
             return [Path(x) for x in sorted(glob.glob(str(real)))]
-        if real.is_dir():
+        if path_is_dir(real):
             self.include_dirs.append(real)
-            return sorted(x for x in real.iterdir() if x.is_file() and x.suffix == ".conf")
-        return [real] if real.exists() else []
+            return sorted(x for x in path_entries(real) if path_is_file(x) and x.suffix == ".conf")
+        return [real] if path_exists(real) else []
 
     def _early_chroot(self) -> str:
         for c in self.clauses:
@@ -305,7 +306,7 @@ class Doc:
         chroot = self.sval("chroot", "") or ""
         if chroot and chroot != "/" and not p.startswith(chroot.rstrip("/") + "/"):
             cand = chroot.rstrip("/") + p
-            if self.ctx.real(cand).exists() or not self.ctx.real(p).exists():
+            if path_exists(self.ctx.real(cand)) or not path_exists(self.ctx.real(p)):
                 return cand
         return p
 

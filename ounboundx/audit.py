@@ -1,6 +1,7 @@
 
 
 from __future__ import annotations
+from .discovery import _safe_is, _safe_list
 from .deps import Any, Dict, List, Path, Set, Tuple, time
 from .checks import _CHECKS, check_hygiene, summary_of
 from .constants import __version__
@@ -14,24 +15,8 @@ from .ui import C, stamp
 # SCORING & AUDIT
 # ═══════════════════════════════════════════════════════════════
 
-def _safe_is(p, kind: str) -> bool:
-    """Path.is_file()/is_dir()/exists() that treat unreadable paths as absent instead of raising."""
-    try:
-        if kind == "f":
-            return p.is_file()
-        if kind == "d":
-            return p.is_dir()
-        return p.exists()
-    except OSError:
-        return False
 
 
-def _safe_list(fn):
-    """Materialise a directory listing, returning [] when the directory cannot be read."""
-    try:
-        return list(fn())
-    except OSError:
-        return []
 
 
 def _letter(score: int) -> str:

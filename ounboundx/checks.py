@@ -1,6 +1,7 @@
 
 
 from __future__ import annotations
+from .presence import path_exists, path_is_dir
 from .deps import Any, Dict, List, Optional, Path, Set, Tuple, ipaddress, os, re
 from .config import CONFIG
 from .derived import _ACL_ACTIONS, _ALLOW_ACTIONS, acl_entries, https_port, interfaces, listen_scope, module_config, serves_doh, serves_tls, tls_ports
@@ -148,7 +149,7 @@ def check_dnssec(d: Doc) -> List[Dict[str, Any]]:
     for e in autos + [x for x in statics if x.key != "trust-anchor"]:
         rp = d.real_of(e.value)
         ns = d.ns_path(e.value)
-        if not rp.exists():
+        if not path_exists(rp):
             out.append(d.f("OUBX-045", e, d.ev(e) + " → " + ns))
             continue
         if CONFIG.get("check_perms", True) and (is_world_writable(rp) or is_group_writable(rp)):
@@ -244,7 +245,7 @@ def check_privdrop(d: Doc) -> List[Dict[str, Any]]:
             if e is None or not e.v.strip() or e.v.strip() == "/":
                 continue
             rp = d.ctx.real(e.v)
-            if rp.is_dir() and (is_world_writable(rp) or is_group_writable(rp)):
+            if path_is_dir(rp) and (is_world_writable(rp) or is_group_writable(rp)):
                 out.append(d.f("OUBX-073", e, e.v + " mode " + mode_str(rp)))
     e = d.sget("pidfile")
     if e is not None and in_tmp_dir(e.v):
@@ -270,7 +271,7 @@ def check_logging(d: Doc) -> List[Dict[str, Any]]:
             out.append(d.f("OUBX-081", lf, d.ev(lf)))
         rp = d.ctx.real(ns)
         logs_q = d.sbool("log-queries", False) or d.sbool("log-replies", False)
-        if CONFIG.get("check_perms", True) and rp.exists() and is_world_readable(rp) and logs_q:
+        if CONFIG.get("check_perms", True) and path_exists(rp) and is_world_readable(rp) and logs_q:
             out.append(d.f("OUBX-084", lf, ns + " mode " + mode_str(rp)))
     elif not syslog and (lf is None or not lf.v):
         out.append(d.f("OUBX-082", d.sget("use-syslog"), "use-syslog: no and no logfile"))
@@ -316,7 +317,7 @@ def check_control(d: Doc) -> List[Dict[str, Any]]:
             val = e.v if e is not None else dflt
             rp = d.real_of(val)
             ns = d.ns_path(val)
-            if not rp.exists():
+            if not path_exists(rp):
                 out.append(d.f("OUBX-095", e or en, key + " → " + ns))
                 continue
             if priv and CONFIG.get("check_perms", True):
@@ -373,7 +374,7 @@ def check_forward(d: Doc) -> List[Dict[str, Any]]:
     if any_tls:
         if bundle is None and not win:
             out.append(d.f("OUBX-102", None, "tls upstream enabled but tls-cert-bundle not set"))
-        elif bundle is not None and not d.ctx.real(bundle.v).exists():
+        elif bundle is not None and not path_exists(d.ctx.real(bundle.v)):
             out.append(d.f("OUBX-106", bundle, d.ev(bundle)))
     return out
 
@@ -390,13 +391,13 @@ def check_tls_server(d: Doc) -> List[Dict[str, Any]]:
                        "TLS/HTTPS interface without " + ("tls-service-key" if key is None else "tls-service-pem")))
     for e in [x for x in (key, pem) if x is not None]:
         rp = d.real_of(e.value)
-        if not rp.exists():
+        if not path_exists(rp):
             out.append(d.f("OUBX-115", e, d.ev(e) + " → " + d.ns_path(e.value)))
     privs = [x for x in [key] if x is not None] + d.sall("tls-session-ticket-keys") + d.sall("dnscrypt-secret-key")
     if CONFIG.get("check_perms", True):
         for e in privs:
             rp = d.real_of(e.value)
-            if rp.exists() and _key_perm_issue(rp):
+            if path_exists(rp) and _key_perm_issue(rp):
                 out.append(d.f("OUBX-111", e, d.ns_path(e.value) + " mode " + mode_str(rp)))
     for k in ("tls-ciphers", "tls-ciphersuites"):
         e = d.sget(k)
@@ -424,7 +425,7 @@ def check_root_hints(d: Doc) -> List[Dict[str, Any]]:
         return out
     rp = d.real_of(e.value)
     ns = d.ns_path(e.value)
-    if not rp.exists():
+    if not path_exists(rp):
         out.append(d.f("OUBX-122", e, d.ev(e) + " → " + ns))
         return out
     age = file_age_days(rp)
@@ -474,7 +475,7 @@ def check_perms(d: Doc) -> List[Dict[str, Any]]:
             out.append(finding("OUBX-143", file=disp, evidence="owner " + d.ctx.owner_name(p)))
     dirs = list(dict.fromkeys(d.include_dirs + [p.parent for p in d.files]))
     for dp in dirs:
-        if dp.is_dir() and _dir_writable_issue(dp):
+        if path_is_dir(dp) and _dir_writable_issue(dp):
             out.append(finding("OUBX-144", file=d.ctx.display(dp) + "/", evidence="mode " + mode_str(dp)))
     return out
 

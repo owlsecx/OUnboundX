@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ounboundx"
-version = "1.0"
+version = "2.0.0"
 description = "OUnboundX is an offline, read-only Unbound DNS resolver configuration auditor that parses unbound.conf with include globs, stanza awareness and full continuation support."
 readme = "README.md"
 requires-python = ">=3.8"
